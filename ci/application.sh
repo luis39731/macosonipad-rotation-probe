@@ -34,7 +34,21 @@ host)
     -framework AppKit -framework WidgetKit -o "$host/MacOS/RotationLock" RotationLockHost.swift
   ;;
 assets)
-  xcrun actool "$PWD/AppIcon.icon" --compile "$host/Resources" \
+  icon="$work/AppIcon.icon"
+  cp -R "$PWD/AppIcon.icon" "$icon"
+  python3 - "$icon/icon.json" <<'PY'
+import json
+import pathlib
+import sys
+
+path = pathlib.Path(sys.argv[1])
+data = json.loads(path.read_text())
+if data.get("features") != ["specular-location"]:
+    raise SystemExit("Unexpected icon features")
+del data["features"]
+path.write_text(json.dumps(data, indent=2) + "\n")
+PY
+  xcrun actool "$icon" --compile "$host/Resources" \
     --output-format human-readable-text --warnings --errors \
     --output-partial-info-plist "$work/icon.plist" --app-icon AppIcon --include-all-app-icons \
     --enable-on-demand-resources NO --development-region en --target-device mac \
