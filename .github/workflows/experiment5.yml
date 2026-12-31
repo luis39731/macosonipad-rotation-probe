@@ -1,0 +1,17 @@
+name: Experiment 5 — synthetic filesystem diagnostics
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  filesystem:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: ci/experiment5.py
+          sparse-checkout-cone-mode: false
+      - name: Measure sparse allocation, persistence and copy fidelity
+        run: python3 -u ci/experiment5.py
