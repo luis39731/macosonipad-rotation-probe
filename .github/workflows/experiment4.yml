@@ -1,0 +1,79 @@
+name: Experiment 4 — Flashlight and keyboard diagnostics
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 10
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check ARM64 Xcode 26.5 and assemble bundle directories
+        id: inspect
+        run: bash ci/experiment4.sh inspect
+      - name: Flashlight host compile and link
+        id: host
+        if: ${{ !cancelled() && steps.inspect.outcome == 'success' }}
+        run: bash ci/experiment4.sh host
+      - name: Flashlight WidgetKit compilation
+        id: widget
+        if: ${{ !cancelled() && steps.inspect.outcome == 'success' }}
+        run: bash ci/experiment4.sh widget
+      - name: Flashlight extension link and ARM64 verification
+        id: link
+        if: ${{ !cancelled() && steps.widget.outcome == 'success' }}
+        run: bash ci/experiment4.sh link
+      - name: App Intents metadata extraction
+        id: metadata
+        if: ${{ !cancelled() && steps.widget.outcome == 'success' }}
+        run: bash ci/experiment4.sh metadata
+      - name: Mac Catalyst keyboard compilation
+        id: keyboard
+        if: ${{ !cancelled() && steps.inspect.outcome == 'success' }}
+        run: bash ci/experiment4.sh keyboard
+      - name: Keyboard link and Catalyst platform verification
+        id: catalyst
+        if: ${{ !cancelled() && steps.keyboard.outcome == 'success' }}
+        run: bash ci/experiment4.sh catalyst
+      - name: Missing resource inventory
+        id: resources
+        if: ${{ !cancelled() && steps.inspect.outcome == 'success' }}
+        run: bash ci/experiment4.sh resources
+      - name: Flashlight host structure
+        id: check_host
+        if: ${{ !cancelled() && steps.host.outcome == 'success' }}
+        run: bash ci/experiment4.sh check_host
+      - name: Flashlight extension structure
+        id: check_widget
+        if: ${{ !cancelled() && steps.link.outcome == 'success' }}
+        run: bash ci/experiment4.sh check_widget
+      - name: Keyboard structure
+        id: check_keyboard
+        if: ${{ !cancelled() && steps.catalyst.outcome == 'success' }}
+        run: bash ci/experiment4.sh check_keyboard
+      - name: Report independent diagnostic outcomes
+        if: ${{ !cancelled() }}
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'REPORT'
+          ## Experiment 4 — diagnostic bundles only
+          **Complete application builds remain incomplete.** Icon processing omitted. No application execution, installation or signing tests.
+
+          | Stage | Outcome |
+          |---|---|
+          | Check ARM64 Xcode 26.5 and assemble bundle directories | ${{ steps.inspect.outcome }} |
+          | Flashlight host compile and link | ${{ steps.host.outcome }} |
+          | Flashlight WidgetKit compilation | ${{ steps.widget.outcome }} |
+          | Flashlight extension link and ARM64 verification | ${{ steps.link.outcome }} |
+          | App Intents metadata extraction | ${{ steps.metadata.outcome }} |
+          | Mac Catalyst keyboard compilation | ${{ steps.keyboard.outcome }} |
+          | Keyboard link and Catalyst platform verification | ${{ steps.catalyst.outcome }} |
+          | Missing resource inventory | ${{ steps.resources.outcome }} |
+          | Flashlight host structure | ${{ steps.check_host.outcome }} |
+          | Flashlight extension structure | ${{ steps.check_widget.outcome }} |
+          | Keyboard structure | ${{ steps.check_keyboard.outcome }} |
+          REPORT
