@@ -38,7 +38,7 @@ jobs:
           obj=../out/rotation_control/build/RotationLockControl.o
           test -s "$obj"
           file "$obj"
-          xcrun lipo -verify_arch arm64 "$obj"
+          xcrun lipo "$obj" -verify_arch arm64
           test -s ../out/rotation_control/build/RotationLockControl.swiftconstvalues
       - name: Test synthetic APFS independently of compilation
         if: "!cancelled()"
