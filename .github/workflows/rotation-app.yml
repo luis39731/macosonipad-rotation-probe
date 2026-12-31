@@ -1,0 +1,27 @@
+name: Rotation Lock application (Experiment 3)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  application:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 10
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect Xcode and metadata options
+        run: bash ci/application.sh inspect
+      - name: Compile and link host
+        run: bash ci/application.sh host
+      - name: Process icon and assemble resources
+        run: bash ci/application.sh assets
+      - name: Compile and link WidgetKit extension
+        run: bash ci/application.sh widget
+      - name: Extract App Intents metadata
+        run: bash ci/application.sh metadata
+      - name: Validate nested bundles and ARM64 executables
+        run: bash ci/application.sh validate
