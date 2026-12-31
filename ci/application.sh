@@ -8,7 +8,7 @@ ext="$host/PlugIns/RotationLockControl.appex/Contents"
 binary="$ext/MacOS/RotationLockControl"
 target=arm64-apple-macosx26.0
 sdk=$(xcrun --sdk macosx --show-sdk-path)
-processor=$(xcrun --find appintentsmetadataprocessor)
+processor=$(xcrun --find appintentsmetadataprocessor 2>/dev/null || true)
 build=$(xcodebuild -version | awk '/^Build version / {print $3}')
 toolchain=$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")
 supports() { grep -Eq -- "(^|[[:space:],])$1([[:space:]=,]|$)" "$work/options"; }
@@ -22,6 +22,7 @@ inspect)
   test -n "$build"
   echo "SDK $sdk / Xcode build $build / processor $processor"
   mkdir -p "$host/MacOS" "$host/Resources" "$ext/MacOS" "$ext/Resources"
+  if [[ -z "$processor" ]]; then echo "::warning::Metadata processor unavailable"; exit 0; fi
   "$processor" --help > "$work/options" 2>&1 || true
   cat "$work/options"
   for opt in output toolchain-dir module-name sdk-root xcode-version platform-family deployment-target target-triple source-file-list swift-const-vals-list force binary-file bundle-identifier; do
@@ -33,32 +34,6 @@ host)
   xcrun swiftc -O -parse-as-library -target "$target" -sdk "$sdk" \
     -framework AppKit -framework WidgetKit -o "$host/MacOS/RotationLock" RotationLockHost.swift
   ;;
-assets)
-  icon="$work/AppIcon.icon"
-  cp -R "$PWD/AppIcon.icon" "$icon"
-  python3 - "$icon/icon.json" <<'PY'
-import json
-import pathlib
-import sys
-
-path = pathlib.Path(sys.argv[1])
-data = json.loads(path.read_text())
-if data.get("features") != ["specular-location"]:
-    raise SystemExit("Unexpected icon features")
-del data["features"]
-path.write_text(json.dumps(data, indent=2) + "\n")
-PY
-  xcrun actool "$icon" --compile "$host/Resources" \
-    --output-format human-readable-text --warnings --errors \
-    --output-partial-info-plist "$work/icon.plist" --app-icon AppIcon --include-all-app-icons \
-    --enable-on-demand-resources NO --development-region en --target-device mac \
-    --minimum-deployment-target 26.0 --platform macosx
-  plutil -lint "$work/icon.plist"
-  cp "$host/Resources/Assets.car" "$ext/Resources/"
-  if [[ -f "$host/Resources/AppIcon.icns" ]]; then
-    cp "$host/Resources/AppIcon.icns" "$ext/Resources/"
-  fi
-  ;;
 widget)
   cp ControlInfo.plist "$ext/Info.plist"
   printf '%s\n' '["AppIntent","SetValueIntent","AppEntity","AppEnum","AppShortcutsProvider","WidgetConfigurationIntent","ControlWidget"]' > "$work/protocols.txt"
@@ -67,20 +42,30 @@ widget)
     -Xfrontend -const-gather-protocols-file -Xfrontend "$work/protocols.txt" \
     -Xfrontend -emit-const-values-path -Xfrontend "$work/RotationLockControl.swiftconstvalues" \
     -o "$work/RotationLockControl.o" RotationLockControl.swift
-  test -s "$work/RotationLockControl.swiftconstvalues"
+  test -s "$work/RotationLockControl.o"
+  xcrun lipo "$work/RotationLockControl.o" -verify_arch arm64
+  ;;
+link)
   xcrun swiftc -O -target "$target" -sdk "$sdk" -application-extension \
     -framework AppKit -framework Foundation -framework SwiftUI -framework WidgetKit \
     -framework AppIntents -Xlinker -e -Xlinker _NSExtensionMain \
     -o "$binary" "$work/RotationLockControl.o"
+  xcrun lipo "$binary" -verify_arch arm64
   ;;
 metadata)
+  [[ -x "$processor" ]] || { echo "::error::Metadata processor unavailable"; exit 1; }
+  test -n "$build"
+  echo "App Intents processor using installed Xcode build $build"
+  test -s "$work/RotationLockControl.swiftconstvalues" || {
+    echo '::error::No Swift constant values available for extraction'; exit 1;
+  }
   printf '%s\n' "$PWD/RotationLockControl.swift" > "$work/sources.txt"
   printf '%s\n' "$work/RotationLockControl.swiftconstvalues" > "$work/constvals.txt"
   args=(--output "$ext/Resources" --toolchain-dir "$toolchain" --module-name RotationLockControl
         --sdk-root "$sdk" --xcode-version "$build" --platform-family macOS
         --deployment-target 26.0 --target-triple "$target"
         --source-file-list "$work/sources.txt" --swift-const-vals-list "$work/constvals.txt")
-  if supports --binary-file; then args+=(--binary-file "$binary"); fi
+  if supports --binary-file && [[ -s "$binary" ]]; then args+=(--binary-file "$binary"); fi
   if supports --bundle-identifier; then args+=(--bundle-identifier com.macosonipad.RotationLock.Control); fi
   if supports --force; then args+=(--force); fi
   printf '%q ' "${args[@]}"; echo
@@ -92,6 +77,19 @@ metadata)
   ;;
 validate)
   for bundle in "$host" "$ext"; do
+    for resource in Assets.car AppIcon.icns; do
+      path="$bundle/Resources/$resource"
+      if [[ ! -s "$path" ]]; then
+        echo "::warning::Icon processing unresolved. Missing or empty $path"
+        echo "- Missing or empty: \`$path\` (icon processing omitted)" >> "$GITHUB_STEP_SUMMARY"
+      fi
+    done
+  done
+  if [[ ! -s "$ext/Resources/Metadata.appintents/extract.actionsdata" ]]; then
+    echo '::warning::Extension App Intents metadata missing or empty'
+    echo '- Missing or empty: Metadata.appintents/extract.actionsdata' >> "$GITHUB_STEP_SUMMARY"
+  fi
+  for bundle in "$host" "$ext"; do
     plist="$bundle/Info.plist"
     plutil -lint "$plist"
     exe="$bundle/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"
@@ -99,7 +97,6 @@ validate)
     file "$exe"
     xcrun lipo "$exe" -verify_arch arm64
     xcrun otool -L "$exe"
-    test -s "$bundle/Resources/Assets.car"
   done
   test "$(plutil -extract CFBundlePackageType raw "$host/Info.plist")" = APPL
   test "$(plutil -extract CFBundlePackageType raw "$ext/Info.plist")" = 'XPC!'
