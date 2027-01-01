@@ -1,0 +1,20 @@
+name: Linux PAX to synthetic APFS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ci/experiment5.py
+            ci/cross_pax.py
+            fixtures/cross-pax
+          sparse-checkout-cone-mode: false
+      - name: Compare both Linux writers on APFS
+        run: python3 -B -u ci/cross_pax.py

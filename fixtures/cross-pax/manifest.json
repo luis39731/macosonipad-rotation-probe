@@ -1,0 +1,167 @@
+{
+  "archives": {
+    "bsd-pax": {
+      "bytes": 23040,
+      "linux_readers": {
+        "bsd-pax": {
+          "changes": [],
+          "sparse_bytes": 8192,
+          "warnings": []
+        },
+        "gnu-delayed": {
+          "changes": [],
+          "sparse_bytes": 8192,
+          "warnings": [
+            "tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.user.synthetic.binary'",
+            "tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.user.synthetic.binary'"
+          ]
+        }
+      },
+      "sha256": "1ddf6c377d12eb805fccadf3acdbd8fa176ab919f21a809696978780357ca47e",
+      "warnings": [],
+      "writer": "bsdtar 3.8.11 - libarchive 3.8.11 zlib/1.4 liblzma/5.8.4 bz2lib/1.0.8 liblz4/1.11.1 libzstd/1.6.0 libxml2/2.15.4 openssl/4.1.0 libb2/bundled libacl/2.4.0 "
+    },
+    "gnu-preserve": {
+      "bytes": 30720,
+      "linux_readers": {
+        "bsd-pax": {
+          "changes": [],
+          "sparse_bytes": 8192,
+          "warnings": []
+        },
+        "gnu-delayed": {
+          "changes": [],
+          "sparse_bytes": 8192,
+          "warnings": []
+        }
+      },
+      "sha256": "860c27dfafa1fe2062caa6fb0dc8a817bd36b4a83186d9ae03735d43aaf31b2a",
+      "warnings": [],
+      "writer": "tar (GNU tar) 1.35"
+    }
+  },
+  "source": {
+    "alias": {
+      "acl": [
+        "user::rwx",
+        "user:65534:r--",
+        "group::r--",
+        "mask::r--",
+        "other::---",
+        ""
+      ],
+      "gid": 1000,
+      "linked_paths": [
+        "alias",
+        "nested/payload"
+      ],
+      "mode": "0o100740",
+      "mtime": 1700000000,
+      "sha256": "271b5ff91a6555d580e88ae717f2110e605e04e33be2ca37beb860d99cc654ba",
+      "size": 17,
+      "uid": 1000,
+      "xattrs": {
+        "user.synthetic.binary": "00ff70726f6265"
+      }
+    },
+    "empty": {
+      "acl": [
+        "user::rw-",
+        "group::r--",
+        "other::r--",
+        ""
+      ],
+      "gid": 1000,
+      "linked_paths": [
+        "empty"
+      ],
+      "mode": "0o100644",
+      "mtime": 1700000000,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0,
+      "uid": 1000,
+      "xattrs": {}
+    },
+    "nested": {
+      "acl": [
+        "user::rwx",
+        "group::r-x",
+        "other::---",
+        ""
+      ],
+      "gid": 1000,
+      "mode": "0o40750",
+      "mtime": 1700000000,
+      "uid": 1000,
+      "xattrs": {}
+    },
+    "nested/payload": {
+      "acl": [
+        "user::rwx",
+        "user:65534:r--",
+        "group::r--",
+        "mask::r--",
+        "other::---",
+        ""
+      ],
+      "gid": 1000,
+      "linked_paths": [
+        "alias",
+        "nested/payload"
+      ],
+      "mode": "0o100740",
+      "mtime": 1700000000,
+      "sha256": "271b5ff91a6555d580e88ae717f2110e605e04e33be2ca37beb860d99cc654ba",
+      "size": 17,
+      "uid": 1000,
+      "xattrs": {
+        "user.synthetic.binary": "00ff70726f6265"
+      }
+    },
+    "relative": {
+      "gid": 1000,
+      "mode": "0o120777",
+      "mtime": 1700000000,
+      "target": "nested/payload",
+      "uid": 1000
+    },
+    "space and caf\u00e9": {
+      "acl": [
+        "user::rw-",
+        "group::r--",
+        "other::r--",
+        ""
+      ],
+      "gid": 1000,
+      "linked_paths": [
+        "space and caf\u00e9"
+      ],
+      "mode": "0o100644",
+      "mtime": 1700000000,
+      "sha256": "f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d",
+      "size": 7,
+      "uid": 1000,
+      "xattrs": {}
+    },
+    "sparse": {
+      "acl": [
+        "user::rw-",
+        "group::r--",
+        "other::r--",
+        ""
+      ],
+      "gid": 1000,
+      "linked_paths": [
+        "sparse"
+      ],
+      "mode": "0o100644",
+      "mtime": 1700000000,
+      "sha256": "51c024afb2ade19411e6ad75c2e8389869a2f06ab944509746c5ec9c79387385",
+      "size": 33554432,
+      "sparse": true,
+      "uid": 1000,
+      "xattrs": {}
+    }
+  },
+  "source_sparse_bytes": 8192
+}
